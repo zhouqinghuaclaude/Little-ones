@@ -3096,6 +3096,9 @@ app.delete("/api/photos/:id", auth, async (req, res) => {
 
     // 若是当前头像，一并清除
     await db.query("UPDATE kids SET avatar_photo_key=NULL WHERE id=$1 AND avatar_photo_key=$2", [photo.kid_id, photo.cos_key]);
+    // 若是当前基准形象，一并清除：否则删掉照片后 base_photo_key 仍指向已删除的对象，
+    // 既无法重新生成，用户也无法真正删除这张由本人照片生成的形象图。
+    await db.query("UPDATE kids SET base_photo_key=NULL, avatar_generated=false WHERE id=$1 AND base_photo_key=$2", [photo.kid_id, photo.cos_key]);
     // 删数据库记录
     await db.query("DELETE FROM photos WHERE id=$1", [req.params.id]);
     // 删COS对象
